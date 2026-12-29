@@ -100,7 +100,7 @@ struct HostMachineDetailView: View {
         }
         .task(id: connection) {
             reloadCertificate()
-            if let machine, !isCertificateBlocked(machine) {
+            if let machine, machine.usesSSH, !isCertificateBlocked(machine) {
                 await look()
             }
         }
@@ -121,7 +121,7 @@ struct HostMachineDetailView: View {
         // answered by a look, which asks (ADR 0058). A key the user just
         // declined is not asked about again until they look themselves.
         .onChange(of: connectionAsksForKey) { _, asks in
-            guard asks, !scanner.isLooking, !lastLookWasDeclined else { return }
+            guard asks, machine?.usesSSH == true, !scanner.isLooking, !lastLookWasDeclined else { return }
             Task { await look() }
         }
         // Decided here, where the Console's word is current: the look that
@@ -157,7 +157,66 @@ struct HostMachineDetailView: View {
         connection = machine.id
     }
 
+    /// A Rex Host over WSS: no SSH scan, account, trust or Host Helper to show,
+    /// only its server's page, the connection and the Edit and Remove actions.
+    private func wssPage(_ machine: HostMachine) -> some View {
+        List {
+            Section {
+                ForEach(machine.members) { @Sendable record in
+                    MainActorContent {
+                        NavigationLink(value: HostDetailDestination.server(record.id)) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Rex")
+                                let line = console.stateLine(of: record, found: nil)
+                                if let text = line.text {
+                                    Text(text)
+                                        .font(.subheadline)
+                                        .foregroundStyle(line.isProblem ? Color.errorInk : Color.secondary)
+                                        .lineLimit(2)
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("hosts.host.serverPage.rex")
+                    }
+                }
+            } header: {
+                Text("Server")
+            }
+            if let endpoint = machine.representative.rexWSS {
+                Section {
+                    LabeledContent("Address", value: endpoint.displayAddress)
+                } header: {
+                    Text("Tailscale")
+                } footer: {
+                    Text("Heeler reaches this Host over your tailnet. Tailscale must be on this iPhone.")
+                }
+            }
+            Section {
+                Button("Remove Host", role: .destructive) {
+                    removal.requestRemoval(machine.members.map(\.id), dependencies: removalDependencies)
+                }
+                .accessibilityIdentifier("hosts.host.remove")
+            }
+        }
+        .readableColumnPage()
+        .navigationTitle(machine.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Edit") { isEditing = true }
+            }
+        }
+        .sheet(isPresented: $isEditing) {
+            HostFormView(store: catalog, editing: machine.formRecord)
+        }
+    }
+
+    @ViewBuilder
     private func page(_ machine: HostMachine) -> some View {
+        if machine.usesSSH { sshPage(machine) } else { wssPage(machine) }
+    }
+
+    private func sshPage(_ machine: HostMachine) -> some View {
         List {
             expiredCertificateSection(machine)
             serversSection(machine)

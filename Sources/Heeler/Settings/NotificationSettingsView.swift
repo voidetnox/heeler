@@ -306,7 +306,7 @@ struct NotificationHostRows {
                     issues.append(
                         Setup(
                             hostID: server.id, title: title, message: note,
-                            opensHostHelper: server.serverKind.usesHostHelper))
+                            opensHostHelper: server.usesHostHelper))
                 }
             }
             let delivering = wanted.filter { preferences.isKnownRegistered($0.id) }

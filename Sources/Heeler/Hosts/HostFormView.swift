@@ -77,6 +77,23 @@ struct HostFormView: View {
     /// expressions instead of one very long modifier chain.
     @ViewBuilder
     private var formSections: some View {
+        if draft.connectsOverWSS {
+            Section("Host") {
+                TextField("Name (optional)", text: $draft.name)
+                Picker("Icon", selection: $draft.icon) {
+                    ForEach(HostIcon.allCases) { icon in
+                        Label(icon.title, systemImage: icon.symbolName).tag(icon)
+                    }
+                }
+            }
+            RexWSSAddressSection(url: $draft.rexWSSURL)
+        } else {
+            sshSections
+        }
+    }
+
+    @ViewBuilder
+    private var sshSections: some View {
         Section("Host") {
             TextField("Name (optional)", text: $draft.name)
             Picker("Icon", selection: $draft.icon) {

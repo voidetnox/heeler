@@ -123,6 +123,7 @@ struct StartAgentView: View {
                                     ? nil : store.newWorkspaceDirectory,
                                 isNewWorkspaceSelected: store.launchTarget == .newWorkspace,
                                 canBrowse: store.selectedHostID != nil,
+                                offersBrowsing: store.selectedHostID.map(console.offersDirectoryBrowsing) ?? true,
                                 onSelect: store.selectExistingWorkspace,
                                 onSelectDirectory: store.selectDirectory,
                                 onSelectNewWorkspace: store.selectNewWorkspace,
@@ -920,6 +921,7 @@ struct StartWorkspacePicker: View {
     let newDirectory: String?
     let isNewWorkspaceSelected: Bool
     let canBrowse: Bool
+    var offersBrowsing = true
     let onSelect: (String) -> Void
     let onSelectDirectory: (String) -> Void
     let onSelectNewWorkspace: () -> Void
@@ -1000,9 +1002,11 @@ struct StartWorkspacePicker: View {
                     .navigationTitle("Workspace")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("New Workspace", systemImage: "folder.badge.plus", action: browse)
-                                .accessibilityIdentifier("new-workspace")
+                        if offersBrowsing {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("New Workspace", systemImage: "folder.badge.plus", action: browse)
+                                    .accessibilityIdentifier("new-workspace")
+                            }
                         }
                     }
                     .navigationDestination(isPresented: $isBrowsing) {
@@ -1064,11 +1068,17 @@ struct StartWorkspacePicker: View {
                 ContentUnavailableView {
                     Label("No Workspaces", systemImage: "folder")
                 } description: {
-                    Text("Choose a directory on this Host to start a new Workspace.")
+                    if offersBrowsing {
+                        Text("Choose a directory on this Host to start a new Workspace.")
+                    } else {
+                        Text("Open a Workspace in Rex on the Host and it will show here.")
+                    }
                 } actions: {
-                    Button("New Workspace", action: browse)
-                        .modifier(SystemGlassButton())
-                        .controlSize(.large)
+                    if offersBrowsing {
+                        Button("New Workspace", action: browse)
+                            .modifier(SystemGlassButton())
+                            .controlSize(.large)
+                    }
                 }
             }
         }

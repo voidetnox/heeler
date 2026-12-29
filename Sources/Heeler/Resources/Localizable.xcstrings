@@ -22581,6 +22581,16 @@
         }
       }
     },
+    "Connect to a Rex server by its Tailscale HTTPS address instead of SSH." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Tailscale HTTPS 地址而非 SSH 连接 Rex 服务器。"
+          }
+        }
+      }
+    },
     "Connect to see the actions and Chat programs available on this Host." : {
       "localizations" : {
         "zh-Hans" : {
@@ -24217,6 +24227,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法添加机器"
+          }
+        }
+      }
+    },
+    "Could Not Add the Host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加主机"
           }
         }
       }
@@ -30910,6 +30930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入 https URL，例如 https://headscale.example.com。"
+          }
+        }
+      }
+    },
+    "Enter an https:// or wss:// address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 https:// 或 wss:// 地址。"
           }
         }
       }
@@ -39893,6 +39923,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heeler 透過此網路連線到跳板主機，無需開啟 VPN。ZeroTier 不會回報成員位址；請從 ZeroTier Central 或你的控制器複製跳板主機的受管理 IP。"
+          }
+        }
+      }
+    },
+    "Heeler reaches this Host over your tailnet. Tailscale must be on this iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heeler 通过你的 tailnet 连接此主机。此 iPhone 必须已开启 Tailscale。"
           }
         }
       }
@@ -58520,6 +58560,16 @@
         }
       }
     },
+    "Open a Workspace in Rex on the Host and it will show here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在主机上的 Rex 中打开工作区后，它会显示在这里。"
+          }
+        }
+      }
+    },
     "Open a folder first." : {
       "localizations" : {
         "ja" : {
@@ -70304,6 +70354,16 @@
         }
       }
     },
+    "Rex over Tailscale" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Tailscale 连接 Rex"
+          }
+        }
+      }
+    },
     "Rex over WSS" : {
       "localizations" : {
         "zh-Hans" : {
@@ -80775,6 +80835,16 @@
         }
       }
     },
+    "Tailscale Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale 地址"
+          }
+        }
+      }
+    },
     "Tailscale SSH answers port %lld at %@, not OpenSSH, so this device cannot be enrolled there. On the computer, run heeler-pair again with --port set to a port OpenSSH listens on, then scan the new Pairing Code." : {
       "localizations" : {
         "en" : {
@@ -80821,6 +80891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tailscale SSH 在 %2$@ 的連接埠 %1$lld 上回應，而不是 OpenSSH，因此無法在那裡註冊此裝置。請在電腦上將配對外掛 pair.json 中的 ssh_port 設為 OpenSSH 所監聽的連接埠，然後產生新的配對碼。"
+          }
+        }
+      }
+    },
+    "Tailscale connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale 连接"
           }
         }
       }
@@ -83596,6 +83676,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「GitHub」分頁需要 macOS 或 Linux 主機。Heeler 會透過該主機上的 gh 指令讀取 Pull Request 與 Issue。"
+          }
+        }
+      }
+    },
+    "The HTTPS address of the Rex server's Tailscale. Tailscale must be on this iPhone: the tailnet identifies it, so no user or key is needed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rex 服务器的 Tailscale HTTPS 地址。此 iPhone 必须已开启 Tailscale：tailnet 会识别它，因此无需用户名或密钥。"
           }
         }
       }
@@ -98676,6 +98766,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在終端機中輸入你自己的答案。"
+          }
+        }
+      }
+    },
+    "URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL"
           }
         }
       }

@@ -155,6 +155,7 @@ struct ResumeConversationPreview: View {
             newDirectory: newDirectory,
             isNewWorkspaceSelected: workspaceID == nil,
             canBrowse: store.selectedServerID != nil,
+            offersBrowsing: store.selectedServerID.map(store.console.offersDirectoryBrowsing) ?? true,
             onSelect: { workspaceID = $0 },
             onSelectDirectory: { path in
                 store.directories.use(path)

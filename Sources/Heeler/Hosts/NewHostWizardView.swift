@@ -17,6 +17,7 @@ struct NewHostWizardView: View {
     @State private var wizard: NewHostWizard
     @State private var path: [HostRoutePage] = []
     @State private var isFindingLocalMachine = false
+    @State private var isAddingRexWSS = false
     @State private var setupGuideBackend: HostSetupBackend?
     @State private var didCopyCommand = false
     @State private var didCopyDeviceKey = false
@@ -148,6 +149,12 @@ struct NewHostWizardView: View {
                     initialPlatform: wizard.scan?.isNativeWindows == true ? .windows : .macOS,
                     alreadyConnected: true,
                     onClose: { setupGuideBackend = nil })
+            }
+        }
+        .sheet(isPresented: $isAddingRexWSS) {
+            NewRexWSSHostView(catalog: catalog) { member in
+                isAddingRexWSS = false
+                close(pointingAt: member)
             }
         }
         .alert("Could Not Finish", isPresented: saveFailurePresented) {
@@ -354,6 +361,18 @@ struct NewHostWizardView: View {
             certificateProfileID: SSHCertificateProfileStore.shared.profiles.isEmpty
                 ? nil : $wizard.draft.certificateProfileID
         )
+        .disabled(wizard.isConnecting)
+
+        Section {
+            Button {
+                isAddingRexWSS = true
+            } label: {
+                Label("Rex over Tailscale", systemImage: "point.3.connected.trianglepath.dotted")
+            }
+            .accessibilityIdentifier("hosts.wizard.rexOverTailscale")
+        } footer: {
+            Text("Connect to a Rex server by its Tailscale HTTPS address instead of SSH.")
+        }
         .disabled(wizard.isConnecting)
     }
 

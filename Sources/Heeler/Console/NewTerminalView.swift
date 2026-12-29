@@ -69,6 +69,7 @@ struct NewTerminalView: View {
                             ? nil : store.newWorkspaceDirectory,
                         isNewWorkspaceSelected: store.target == .newWorkspace,
                         canBrowse: store.selectedHostID != nil,
+                        offersBrowsing: store.selectedHostID.map(console.offersDirectoryBrowsing) ?? true,
                         onSelect: store.selectExistingWorkspace,
                         onSelectDirectory: store.selectDirectory,
                         onSelectNewWorkspace: store.selectNewWorkspace,

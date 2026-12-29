@@ -166,7 +166,7 @@ struct HostOnboardingView: View {
                 }
             }
 
-            if let usage, store.host.serverKind.hasHostIntegrations {
+            if let usage, store.host.hasHostIntegrations {
                 AgentUsageSection(
                     hostID: store.host.id, hostName: store.host.displayName, store: usage,
                     openUsage: openUsage)
@@ -351,10 +351,10 @@ struct HostOnboardingView: View {
                     .accessibilityIdentifier("hosts.preflight.renewCertificate")
                 }
             }
-            ForEach(PreflightCheck.cases(for: store.host.serverKind), id: \.self) { @Sendable check in
+            ForEach(PreflightCheck.cases(for: store.host), id: \.self) { @Sendable check in
                 MainActorContent {
                     PreflightCheckRow(
-                        title: check.title(for: store.host.serverKind), status: status(for: check))
+                        title: check.title(for: store.host), status: status(for: check))
                 }
             }
         } header: {

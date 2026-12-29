@@ -127,7 +127,7 @@ final class HeelerAppModel {
         let refreshHelperMachine: @MainActor @Sendable (HostMachine.ID, HostHelperReading?) -> Void = {
             [weak hostStore, weak console, weak notificationPreferences] machine, reading in
             let affectedIDs = (hostStore?.hosts ?? [])
-                .filter { HostMachine.Connection($0) == machine && $0.serverKind.usesHostHelper }
+                .filter { HostMachine.Connection($0) == machine && $0.usesHostHelper }
                 .map(\.id)
             Task {
                 if let reading {
