@@ -85,6 +85,8 @@ package actor RexHostSession {
     /// Advances with each new SSH connection.
     package nonisolated var currentConnectionGeneration: UInt64 { generationBox.withLock { $0 } }
     private nonisolated let generationBox = Mutex<UInt64>(0)
+    /// The installed transport's, readable where the transport itself is not.
+    private nonisolated let webSocketTargetBox = Mutex<WebSocketTarget>(.localhost)
 
     private let connect: Connect
     private let healthyFollowLife: Duration
@@ -738,6 +740,7 @@ package actor RexHostSession {
         }
         socket = fresh.socket
         transport = fresh
+        webSocketTargetBox.withLock { $0 = fresh.webSocketTarget }
         link = control
         generationBox.withLock { $0 = installedGeneration }
         return (fresh, control)
@@ -1438,7 +1441,8 @@ package actor RexHostSession {
             openChannel: { [weak self] in
                 guard let self else { throw RexTerminalEnding.connectionReset }
                 return try await self.terminalDataChannel(generation: generation)
-            })
+            },
+            target: webSocketTargetBox.withLock { $0 })
     }
 
     private func holdBlock(_ address: RexPaneAddress) async throws {

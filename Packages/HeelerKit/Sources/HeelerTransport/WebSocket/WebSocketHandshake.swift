@@ -15,9 +15,13 @@ package struct WebSocketHandshake: Sendable {
     package let subprotocol: String?
     package let request: Data
 
-    /// `nonce` is the 16 random bytes behind `Sec-WebSocket-Key`.
-    package init(path: String, host: String, subprotocol: String?, nonce: Data) throws(WebSocketError) {
+    /// `nonce` is the 16 random bytes behind `Sec-WebSocket-Key`; `host` is
+    /// the authority for the `Host` header, `pathPrefix` goes before `path`.
+    package init(
+        path: String, host: String, pathPrefix: String = "", subprotocol: String?, nonce: Data
+    ) throws(WebSocketError) {
         guard path.hasPrefix("/"), Self.isVisibleASCII(path), Self.isVisibleASCII(host),
+            pathPrefix.isEmpty || (pathPrefix.hasPrefix("/") && !pathPrefix.hasSuffix("/") && Self.isVisibleASCII(pathPrefix)),
             subprotocol.map({ Self.isVisibleASCII($0) && !$0.contains(",") }) != false, nonce.count == 16
         else { throw .upgradeInvalid(.invalidRequest) }
         key = nonce.base64EncodedString()
@@ -25,7 +29,7 @@ package struct WebSocketHandshake: Sendable {
         let offered = subprotocol.map { ["Sec-WebSocket-Protocol: \($0)"] } ?? []
         request = Data(
             ([
-                "GET \(path) HTTP/1.1",
+                "GET \(pathPrefix)\(path) HTTP/1.1",
                 "Host: \(host)",
                 "Upgrade: websocket",
                 "Connection: Upgrade",

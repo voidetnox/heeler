@@ -242,13 +242,15 @@ package actor WebSocketLink {
         over channel: any ByteChannel,
         path: String,
         subprotocol: String?,
+        target: WebSocketTarget = .localhost,
         options: Options = Options(),
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) }
     ) async throws -> WebSocketLink {
         let nonce = Data((0..<16).map { _ in UInt8.random(in: .min ... .max) })
         let handshake: WebSocketHandshake
         do {
-            handshake = try WebSocketHandshake(path: path, host: "localhost", subprotocol: subprotocol, nonce: nonce)
+            handshake = try WebSocketHandshake(
+                path: path, host: target.authority, pathPrefix: target.pathPrefix, subprotocol: subprotocol, nonce: nonce)
         } catch {
             try? await channel.close(timeout: channelCloseTimeout)
             throw error

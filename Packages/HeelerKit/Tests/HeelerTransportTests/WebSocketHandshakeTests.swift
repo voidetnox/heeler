@@ -35,6 +35,42 @@ import HeelerTransportTestSupport
         }
     }
 
+    private static func requestLines(host: String, pathPrefix: String = "", path: String = "/api/test") throws
+        -> [String]
+    {
+        let request = try WebSocketHandshake(
+            path: path, host: host, pathPrefix: pathPrefix, subprotocol: nil, nonce: sampleNonce
+        ).request
+        return String(decoding: request, as: UTF8.self).components(separatedBy: "\r\n")
+    }
+
+    @Test func requestKeepsLocalhostAndNoPrefixByDefault() throws {
+        let lines = try Self.requestLines(host: "localhost")
+        #expect(lines[0] == "GET /api/test HTTP/1.1")
+        #expect(lines[1] == "Host: localhost")
+    }
+
+    @Test(arguments: ["mac.tail1234.ts.net", "mac.tail1234.ts.net:8443"])
+    func requestCarriesTheGivenAuthority(authority: String) throws {
+        #expect(try Self.requestLines(host: authority)[1] == "Host: \(authority)")
+    }
+
+    @Test func requestPutsThePathPrefixBeforeThePath() throws {
+        #expect(try Self.requestLines(host: "h", pathPrefix: "/rex")[0] == "GET /rex/api/test HTTP/1.1")
+    }
+
+    @Test(arguments: ["rex", "/rex/", "/re x"])
+    func requestRefusesAMalformedPathPrefix(prefix: String) {
+        do {
+            _ = try Self.requestLines(host: "h", pathPrefix: prefix)
+            Issue.record("accepted \(prefix)")
+        } catch let error as WebSocketError {
+            if case .upgradeInvalid(.invalidRequest) = error {} else { Issue.record("wrong error \(error)") }
+        } catch {
+            Issue.record("wrong error \(error)")
+        }
+    }
+
     @Test func computesTheRFCExampleAcceptValue() throws {
         #expect(try Self.handshake().key == "dGhlIHNhbXBsZSBub25jZQ==")
         #expect(WebSocketHandshake.acceptValue(forKey: "dGhlIHNhbXBsZSBub25jZQ==") == Self.sampleAccept)

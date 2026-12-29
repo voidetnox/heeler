@@ -17,6 +17,9 @@ package protocol RexTransport: Sendable {
     /// Host to keep. Nil when the stored one was used.
     nonisolated var foundSocket: RexSocket? { get }
 
+    /// What upgrade requests on this transport's channels name as the server.
+    nonisolated var webSocketTarget: WebSocketTarget { get }
+
     /// The kernel the lookup for `foundSocket` printed, as `uname -s` names
     /// it, for the Host to keep. Nil when the stored socket was used.
     nonisolated var foundKernel: String? { get }
@@ -81,6 +84,7 @@ package protocol RexTransport: Sendable {
 }
 
 extension RexTransport {
+    package nonisolated var webSocketTarget: WebSocketTarget { .localhost }
     package nonisolated var amp: (any AmpChatHost)? { nil }
     package nonisolated var projects: (any RexHostProjects)? { nil }
     package nonisolated var hostServices: (any HostServices)? { nil }

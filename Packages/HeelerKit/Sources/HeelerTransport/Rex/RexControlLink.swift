@@ -233,6 +233,7 @@ package actor RexControlLink {
     /// `RexControlError` or `CancellationError`.
     package static func open(
         over channel: any ByteChannel,
+        target: WebSocketTarget = .localhost,
         resuming previous: RexControlLink? = nil,
         options: Options = Options(),
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) }
@@ -242,7 +243,7 @@ package actor RexControlLink {
         do {
             webSocket = try await WebSocketLink.connect(
                 over: channel, path: RexControlProtocol.path, subprotocol: RexControlProtocol.subprotocol,
-                options: options.webSocket, sleep: sleep)
+                target: target, options: options.webSocket, sleep: sleep)
         } catch let error as WebSocketError {
             switch error {
             case .upgradeRefused(let status): throw RexControlError.upgradeRefused(status: status)
