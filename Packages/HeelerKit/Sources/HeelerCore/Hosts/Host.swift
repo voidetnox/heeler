@@ -253,7 +253,9 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
         case herdrTUI(sessionName: String = "", endpoint: HerdrEndpoint? = nil)
         case herdrCore(sessionName: String = "")
         case tmux(socketName: String = "", paths: TmuxPaths? = nil)
-        case rex(socket: RexSocket? = nil)
+        /// `wss` set means the Host is reached over WebSocket, not SSH, and
+        /// `socket` is then nil: the two transports never combine.
+        case rex(socket: RexSocket? = nil, wss: RexWSSEndpoint? = nil)
         case unconfirmed(sessionName: String = "")
 
         package init(
@@ -261,7 +263,8 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
             sessionName: String = "",
             herdrEndpoint: HerdrEndpoint? = nil,
             tmuxPaths: TmuxPaths? = nil,
-            rexSocket: RexSocket? = nil
+            rexSocket: RexSocket? = nil,
+            rexWSS: RexWSSEndpoint? = nil
         ) {
             if let herdrEndpoint {
                 self = .herdrTUI(sessionName: sessionName, endpoint: herdrEndpoint)
@@ -275,7 +278,7 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
             case .tmux:
                 self = .tmux(socketName: sessionName, paths: tmuxPaths)
             case .rex:
-                self = .rex(socket: rexSocket)
+                self = .rex(socket: rexWSS == nil ? rexSocket : nil, wss: rexWSS)
             case .unconfirmed:
                 self = .unconfirmed(sessionName: sessionName)
             }
@@ -314,9 +317,16 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
             }
         }
 
+        package var rexWSS: RexWSSEndpoint? {
+            switch self {
+            case .rex(_, let wss): wss
+            case .herdrTUI, .herdrCore, .tmux, .unconfirmed: nil
+            }
+        }
+
         package var rexSocket: RexSocket? {
             switch self {
-            case .rex(let socket): socket
+            case .rex(let socket, _): socket
             case .herdrTUI, .herdrCore, .tmux, .unconfirmed: nil
             }
         }
@@ -409,12 +419,31 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
         }
     }
 
+    package var rexWSS: RexWSSEndpoint? { serverConfig.rexWSS }
+
+    /// A Rex Host dialed over WebSocket: no SSH username, key, password or route
+    /// applies to it.
+    package var usesSSH: Bool { rexWSS == nil }
+
+    /// `routes` holds one placeholder for the endpoint so address display and
+    /// matching keep working; the connector dials `rexWSS`, never the route.
+    package static func rexWSS(
+        id: UUID = UUID(), name: String = "", icon: HostIcon = .server, endpoint: RexWSSEndpoint
+    ) -> Host {
+        Host(
+            id: id, name: name, icon: icon, username: "",
+            authConfig: .deviceKey(),
+            serverConfig: .rex(wss: endpoint),
+            routes: [HostRoute(id: id, address: endpoint.host, port: endpoint.effectivePort)])
+    }
+
     private enum CodingKeys: String, CodingKey {
         case herdrEndpoint
         case id, name, icon, username, authMethod, certificateProfileID, serverKind, sessionName
         case unconfirmedSessionName
         case tmuxPaths
         case rexSocket
+        case rexWSSEndpoint
         case routes
         case address, port, jumpAddress, jumpPort, jumpUsername
         case overlayNetworkID
@@ -537,6 +566,9 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
         let decodedRexSocket =
             effectiveKind == .rex
             ? (try? container.decodeIfPresent(RexSocket.self, forKey: .rexSocket)) ?? nil : nil
+        let decodedRexWSS =
+            effectiveKind == .rex
+            ? try container.decodeIfPresent(RexWSSEndpoint.self, forKey: .rexWSSEndpoint) : nil
         if effectiveKind == .unconfirmed,
             let unconfirmedName = try container.decodeIfPresent(String.self, forKey: .unconfirmedSessionName)
         {
@@ -547,7 +579,8 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
             sessionName: decodedSessionName,
             herdrEndpoint: decodedEndpoint,
             tmuxPaths: decodedTmuxPaths,
-            rexSocket: decodedRexSocket
+            rexSocket: decodedRexSocket,
+            rexWSS: decodedRexWSS
         )
         if let decodedRoutes = try container.decodeIfPresent([HostRoute].self, forKey: .routes),
            !decodedRoutes.isEmpty
@@ -595,9 +628,10 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
         case .tmux(let socketName, let paths):
             try container.encode(socketName, forKey: .sessionName)
             try container.encodeIfPresent(paths, forKey: .tmuxPaths)
-        case .rex(let socket):
+        case .rex(let socket, let wss):
             try container.encode("", forKey: .sessionName)
             try container.encodeIfPresent(socket, forKey: .rexSocket)
+            try container.encodeIfPresent(wss, forKey: .rexWSSEndpoint)
         case .unconfirmed(let name):
             if !ServerKind.herdrTUI.isValidSessionName(name) {
                 try container.encode("", forKey: .sessionName)
@@ -640,6 +674,7 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
 
     package var machineName: String {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty, let rexWSS { return rexWSS.displayAddress }
         return trimmed.isEmpty ? "\(username)@\(address)" : trimmed
     }
 
@@ -651,6 +686,7 @@ package struct Host: Identifiable, Codable, Hashable, Sendable {
     package var hostName: String { sharedHostName ?? machineName }
 
     package var connectionSummary: String {
+        if let rexWSS { return rexWSS.displayAddress }
         guard routes.count == 1 else {
             return String(localized: "\(username) · \(routes.count) routes")
         }

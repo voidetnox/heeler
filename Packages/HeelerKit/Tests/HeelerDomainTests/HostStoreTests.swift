@@ -219,16 +219,78 @@ struct HostTests {
         #expect(host.herdrEndpoint == nil)
 
         host.serverKind = .rex
-        #expect(host.serverConfig == .rex(socket: nil))
+        #expect(host.serverConfig == .rex(socket: nil, wss: nil))
         #expect(host.tmuxPaths == nil)
         #expect(host.sessionName == "")
 
         host.rexSocket = socket
-        #expect(host.serverConfig == .rex(socket: socket))
+        #expect(host.serverConfig == .rex(socket: socket, wss: nil))
 
         host.herdrEndpoint = endpoint
         #expect(host.serverConfig == .herdrTUI(sessionName: "", endpoint: endpoint))
         #expect(host.rexSocket == nil)
+    }
+
+    @Test func rexWSSEndpointNormalizesAndValidates() throws {
+        let https = try #require(RexWSSEndpoint(" https://Mac.tail1234.ts.net/ "))
+        #expect(https.url.absoluteString == "wss://mac.tail1234.ts.net")
+        #expect(https.displayAddress == "mac.tail1234.ts.net")
+        let custom = try #require(RexWSSEndpoint("wss://mac.ts.net:8443/rex"))
+        #expect(custom.displayAddress == "mac.ts.net:8443")
+        #expect(RexWSSEndpoint("http://mac.ts.net") == nil)
+        #expect(RexWSSEndpoint("ssh://mac.ts.net") == nil)
+        #expect(RexWSSEndpoint("https://") == nil)
+        #expect(RexWSSEndpoint("mac.ts.net") == nil)
+        #expect(RexWSSEndpoint("https://u:p@mac.ts.net") == nil)
+    }
+
+    @Test func rexWSSHostRoundTripsWithoutSSHFields() throws {
+        let endpoint = try #require(RexWSSEndpoint("https://mac.tail1234.ts.net"))
+        let host = Host.rexWSS(name: "", endpoint: endpoint)
+        #expect(host.usesSSH == false)
+        #expect(host.serverKind == .rex)
+        #expect(host.address == "mac.tail1234.ts.net")
+        #expect(host.machineName == "mac.tail1234.ts.net")
+        let decoded = try JSONDecoder().decode(Host.self, from: JSONEncoder().encode(host))
+        #expect(decoded == host)
+        #expect(decoded.rexWSS == endpoint)
+        #expect(decoded.rexSocket == nil)
+    }
+
+    @Test func rexSSHHostRoundTripsAndKeepsSSH() throws {
+        let socket = try #require(RexSocket(path: "/tmp/rex/server.sock"))
+        let host = Host(
+            username: "dev", authConfig: .rsaKey, serverConfig: .rex(socket: socket),
+            routes: [HostRoute(address: "box.example")])
+        let data = try JSONEncoder().encode(host)
+        let raw = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(raw["rexWSSEndpoint"] == nil)
+        let decoded = try JSONDecoder().decode(Host.self, from: data)
+        #expect(decoded == host)
+        #expect(decoded.usesSSH)
+    }
+
+    @Test func legacyRexHostDecodesAsSSH() throws {
+        let legacy = """
+            {"id":"\(UUID().uuidString)","name":"R","address":"r.example","port":22,
+             "username":"dev","authMethod":"deviceKey","serverKind":"rex",
+             "rexSocket":{"path":"/tmp/rex/server.sock"}}
+            """
+        let host = try JSONDecoder().decode(Host.self, from: Data(legacy.utf8))
+        #expect(host.usesSSH)
+        #expect(host.rexWSS == nil)
+        #expect(host.rexSocket?.path == "/tmp/rex/server.sock")
+    }
+
+    @Test func invalidRexWSSEndpointFailsDecode() {
+        let json = """
+            {"id":"\(UUID().uuidString)","name":"R","address":"r.example","port":443,
+             "username":"","authMethod":"deviceKey","serverKind":"rex",
+             "rexWSSEndpoint":"http://r.example"}
+            """
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(Host.self, from: Data(json.utf8))
+        }
     }
 
     @Test func jumpHostRejectsBlankAddressAndPreservesLegacyRouteEncoding() throws {
