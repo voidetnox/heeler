@@ -90,6 +90,9 @@ package struct HostMachine: Identifiable, Hashable, Sendable {
     /// The records in catalog order, never empty.
     package let members: [Host]
 
+    /// False for a Rex Host dialed over WSS, whose page has no SSH-backed rows.
+    package var usesSSH: Bool { members.allSatisfy(\.usesSSH) }
+
     /// The records of the Servers that are on.
     package var servers: [Host] { members.filter(\.serverKind.isConfirmed) }
 

@@ -17,6 +17,17 @@ package enum PreflightCheck: CaseIterable, Sendable {
         }
     }
 
+    /// A Rex Host over WSS has only the connection check: no shell, socket or
+    /// protocol probe runs before the server answers.
+    package static func cases(for host: Host) -> [PreflightCheck] {
+        host.usesSSH ? cases(for: host.serverKind) : [.connection]
+    }
+
+    package func title(for host: Host) -> String {
+        if self == .connection, !host.usesSSH { return String(localized: "Tailscale connection") }
+        return title(for: host.serverKind)
+    }
+
     /// SSH reachable, credentials accepted, host key trusted.
     case connection
     /// The login shell exposes a usable absolute home directory.

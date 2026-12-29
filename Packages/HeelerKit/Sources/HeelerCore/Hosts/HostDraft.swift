@@ -92,8 +92,24 @@ package struct HostDraft: Equatable, Sendable {
     /// be saved until Add Route gives it one; the forwarding properties
     /// below create the first route when set.
     package var routes: [HostRouteDraft] = []
+    /// A Rex Host dialed over Tailscale WSS carries only this URL: no
+    /// username, authentication or route. Typed as text, parsed by `rexWSSEndpoint`.
+    package var rexWSSURL = ""
+    package private(set) var connectsOverWSS = false
 
     package init() {}
+
+    /// A blank draft for a Rex Host reached over WSS.
+    package static func rexWSS() -> HostDraft {
+        var draft = HostDraft()
+        draft.connectsOverWSS = true
+        draft.serverKind = .rex
+        return draft
+    }
+
+    package var rexWSSEndpoint: RexWSSEndpoint? {
+        connectsOverWSS ? RexWSSEndpoint(rexWSSURL) : nil
+    }
 
     /// Prefill for editing an existing Host.
     package init(host: Host) {
@@ -108,6 +124,10 @@ package struct HostDraft: Equatable, Sendable {
         tmuxPaths = host.tmuxPaths
         rexSocket = host.rexSocket
         routes = host.routes.map(HostRouteDraft.init(route:))
+        if let endpoint = host.rexWSS {
+            connectsOverWSS = true
+            rexWSSURL = endpoint.url.absoluteString
+        }
     }
 
     /// The first route; blank while there is none.
@@ -136,6 +156,7 @@ package struct HostDraft: Equatable, Sendable {
     }
 
     package var isValid: Bool {
+        if connectsOverWSS { return rexWSSEndpoint != nil }
         return !routes.isEmpty
             && routes.allSatisfy(\.isValid)
             && !username.trimmingCharacters(in: .whitespaces).isEmpty
@@ -157,6 +178,7 @@ package struct HostDraft: Equatable, Sendable {
     /// authentication; new Hosts and Device Key -> Password changes require
     /// an actual secret to persist.
     package func canSave(editing existingHost: Host?, onNativeWindows: Bool = false) -> Bool {
+        if connectsOverWSS { return isValid }
         guard isValid, sessionNameRefusal(onNativeWindows: onNativeWindows) == nil else { return false }
         guard authMethod == .password, password.isEmpty else { return true }
         return existingHost?.authMethod == .password
@@ -167,6 +189,10 @@ package struct HostDraft: Equatable, Sendable {
     /// Keychain password account).
     package func makeHost(id: UUID = UUID()) -> Host? {
         guard isValid else { return nil }
+        if let endpoint = rexWSSEndpoint {
+            return Host.rexWSS(
+                id: id, name: name.trimmingCharacters(in: .whitespaces), icon: icon, endpoint: endpoint)
+        }
         let routes = routes.compactMap { $0.makeRoute() }
         return Host(
             id: id,

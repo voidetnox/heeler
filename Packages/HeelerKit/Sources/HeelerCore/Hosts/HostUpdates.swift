@@ -186,6 +186,13 @@ package extension ServerKind {
     }
 }
 
+package extension Host {
+    /// Host Helper and plugin features all run over SSH, so a Host dialed over
+    /// WSS has none of them whatever its kind.
+    var usesHostHelper: Bool { usesSSH && serverKind.usesHostHelper }
+    var hasHostIntegrations: Bool { usesSSH && serverKind.hasHostIntegrations }
+}
+
 /// Every Host's Plugin and Helper at one moment, and what the Hosts tab says
 /// of them: the card over the list, the tab's badge, a row's tag and the
 /// Updates page's button.

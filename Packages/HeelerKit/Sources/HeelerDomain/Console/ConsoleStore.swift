@@ -1031,7 +1031,7 @@ package final class ConsoleStore {
         }
         if isUsageEnabled {
             AgentUsageDiskCache.defaultIfEnabled?.prehydrate(
-                hostIDs: hosts.filter(\.serverKind.hasHostIntegrations).map(\.id))
+                hostIDs: hosts.filter(\.hasHostIntegrations).map(\.id))
         }
         rebuild()
         if !publishedUsageWidgetsInRebuild, hostsOutOfSight != nil || !catalog.isEmpty {
@@ -1872,6 +1872,11 @@ package final class ConsoleStore {
 
     /// Lists one absolute remote path's subdirectories for the New Workspace
     /// directory browser (#280).
+    /// Directory pickers list over SFTP, which a Host dialed over WSS lacks.
+    package func offersDirectoryBrowsing(on hostID: Host.ID) -> Bool {
+        capabilities(for: hostID).usesSSH
+    }
+
     package func listRemoteDirectories(at path: String, on hostID: Host.ID) async throws -> RemoteDirectoryListing {
         try await projection(for: hostID).listRemoteDirectories(at: path)
     }
@@ -5808,19 +5813,19 @@ package final class ConsoleStore {
     }
 
     private func applyUsageChoices() {
-        for machine in HostMachine.grouped(catalog.filter(\.serverKind.hasHostIntegrations)) {
+        for machine in HostMachine.grouped(catalog.filter(\.hasHostIntegrations)) {
             let records = machine.members.map(\.id)
             applyUsageChoice(usageSettings.choice(for: records), to: records)
         }
     }
 
     private func usageRecordIDs(sharingHostWith id: Host.ID) -> [Host.ID] {
-        HostMachine.grouped(catalog.filter(\.serverKind.hasHostIntegrations))
+        HostMachine.grouped(catalog.filter(\.hasHostIntegrations))
             .first { $0.members.contains { $0.id == id } }?.members.map(\.id) ?? [id]
     }
 
     package var usageHosts: [AgentUsageHost] {
-        AgentUsageHost.grouped(catalog.filter(\.serverKind.hasHostIntegrations))
+        AgentUsageHost.grouped(catalog.filter(\.hasHostIntegrations))
     }
 
     package var everyUsageHostIsOff: Bool {
@@ -5829,7 +5834,7 @@ package final class ConsoleStore {
     }
 
     package func readsUsageOverHostHelper(_ host: AgentUsageHost) -> Bool {
-        usageRecord(of: host).serverKind.usesHostHelper
+        usageRecord(of: host).usesHostHelper
     }
 
     package func claudeAccountsRequirement(for host: AgentUsageHost) -> String? {
@@ -5843,7 +5848,7 @@ package final class ConsoleStore {
             return AgentUsageHostEntry(
                 id: host.id, name: host.name, store: store,
                 isConnected: usageHasConnection(record, state: store.state),
-                readsOverHostHelper: record.serverKind.usesHostHelper,
+                readsOverHostHelper: record.usesHostHelper,
                 recordID: record.id,
                 servers: host.records.map { .init(id: $0.id, store: agentUsageStore(for: $0.id)) })
         }
@@ -5968,7 +5973,7 @@ package final class ConsoleStore {
     }
 
     private var usageCatalog: [Host] {
-        HostMachine.grouped(catalog.filter(\.serverKind.hasHostIntegrations)).flatMap { machine in
+        HostMachine.grouped(catalog.filter(\.hasHostIntegrations)).flatMap { machine in
             usageSettings.choice(for: machine.members.map(\.id)).readsUsage ? machine.members : []
         }
     }
@@ -6163,7 +6168,8 @@ package final class ConsoleStore {
                 coreWindowsChatPrograms: coreWindowsChatPrograms,
                 isLocatingCore: state?.status == .connecting,
                 rexAcceptsCommand: (state?.projection as? RexConsoleProjection)?.acceptsAgentCommand == true,
-                rexAPIRevision: (state?.projection as? RexConsoleProjection)?.apiRevision)
+                rexAPIRevision: (state?.projection as? RexConsoleProjection)?.apiRevision,
+                usesSSH: host.usesSSH)
             next[host.id] = offers
             if offers.rowsReadChanges && state?.capabilities?.rowsReadChanges == false {
                 beganReading.insert(host.id)
@@ -6706,7 +6712,7 @@ package final class ConsoleStore {
 
     package func capabilities(for host: Host) -> HostCapabilities {
         access(keyPath: \.hostCapabilities)
-        return hostStates[host.id]?.capabilities ?? HostCapabilities(serverKind: host.serverKind)
+        return hostStates[host.id]?.capabilities ?? HostCapabilities(serverKind: host.serverKind, usesSSH: host.usesSSH)
     }
 
     /// Add Host found a native Windows machine here. A Unix Host says nothing until
@@ -7648,6 +7654,7 @@ extension ConsoleStore: NotificationTransportProvider {
     /// there, as its Files do.
     package func offersPortPreview(for hostID: Host.ID) -> Bool {
         connectPortPreview != nil && !isNativeWindows(hostID)
+            && catalog.first(where: { $0.id == hostID })?.usesSSH != false
             && !capabilities(for: hostID).isNativeWindowsCore
             && catalog.contains { $0.id == hostID }
     }

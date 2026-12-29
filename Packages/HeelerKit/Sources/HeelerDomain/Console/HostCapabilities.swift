@@ -84,7 +84,7 @@ package struct HostCapabilities: Equatable, Sendable {
     /// Whether an Agent in this directory offers Files: a path SFTP can
     /// list. A native Windows machine's directories wait for a test there.
     package func offersFiles(directory: String?) -> Bool {
-        guard let directory else { return false }
+        guard usesSSH, let directory else { return false }
         if offersWindowsFiles {
             return RemoteFilePath.isAcceptable(RemoteFilePath.windowsForSFTP(directory))
         }
@@ -139,6 +139,9 @@ package struct HostCapabilities: Equatable, Sendable {
     package var startsInWindowsDirectories = false
     package var offersWindowsFiles = false
     package var isNativeWindowsTUI = false
+    /// False for a Rex Host dialed over WSS: SFTP, staging, `gh` and directory
+    /// browsing all need the SSH connection it does not have.
+    package private(set) var usesSSH = true
 
     /// Whether a Terminal here can start in this directory.
     package func startsIn(_ directory: String) -> Bool {
@@ -248,7 +251,8 @@ extension HostCapabilities {
         coreLinuxChatPrograms: Set<ChatProgram> = confirmedLinuxCoreChatPrograms,
         coreMacOSChatPrograms: Set<ChatProgram> = confirmedMacOSCoreChatPrograms,
         coreWindowsChatPrograms: Set<ChatProgram> = confirmedWindowsCoreChatPrograms,
-        isLocatingCore: Bool = false, rexAcceptsCommand: Bool = false, rexAPIRevision: Int? = nil
+        isLocatingCore: Bool = false, rexAcceptsCommand: Bool = false, rexAPIRevision: Int? = nil,
+        usesSSH: Bool = true
     ) {
         // Rex lists and opens terminals on every supported kernel. POSIX project
         // reads and launches depend on the SSH account; Chat uses each kernel's
@@ -260,23 +264,26 @@ extension HostCapabilities {
                 case HerdrCoreLocator.windowsKernel: Self.rexWindowsChatPrograms
                 default: nil
                 }
-            let posix = coreKernel == HerdrCoreLocator.macOSKernel || coreKernel == HerdrCoreLocator.linuxKernel
             let hasKnownKernel = rexChatPrograms != nil
+            // Files, Chat, uploads and project reads go over SFTP or SSH exec,
+            // which a Host dialed over WSS does not have.
+            let posix = usesSSH && (coreKernel == HerdrCoreLocator.macOSKernel || coreKernel == HerdrCoreLocator.linuxKernel)
+            let sshChatPrograms = usesSSH ? rexChatPrograms : nil
             let canCloseTab = (rexAPIRevision ?? 0) >= RexControlProtocol.undoableCloseMinimumRevision
             let canMovePanes = (rexAPIRevision ?? 0) >= RexControlProtocol.transferWindowMinimumRevision
             self.init(
                 startsAgents: hasKnownKernel && rexAcceptsCommand, startsTerminals: true, renameAgent: hasKnownKernel, renamesWorkspaces: hasKnownKernel,
-                worktrees: posix, uploads: hasKnownKernel, composerSend: true, chat: hasKnownKernel,
+                worktrees: posix, uploads: hasKnownKernel && usesSSH, composerSend: true, chat: sshChatPrograms != nil,
                 tabNames: hasKnownKernel, closeTab: canCloseTab, syncLayoutFromPlugin: false, takeOver: false,
-                composerStop: true, chatPrograms: rexChatPrograms ?? [], hostScripts: false,
+                composerStop: true, chatPrograms: sshChatPrograms ?? [], hostScripts: false,
                 rowsReadChanges: posix, terminalsShowInOneWindow: true, namesCreatedWorkspaces: true,
                 copiesPaneID: true, copiesRexBlockIDs: true, movesPanes: canMovePanes,
                 startsInWindowsDirectories: true)
             renamesExistingTabs = hasKnownKernel
             renamesConversationTitles = posix
-            offersWindowsFiles = coreKernel == HerdrCoreLocator.windowsKernel
+            offersWindowsFiles = usesSSH && coreKernel == HerdrCoreLocator.windowsKernel
             offersAmpPlugin = posix
-            checksAntigravityChat = hasKnownKernel
+            checksAntigravityChat = hasKnownKernel && usesSSH
             self.rexAPIRevision = rexAPIRevision
             rexProjects = posix
             if !startsAgents {
@@ -286,7 +293,8 @@ extension HostCapabilities {
                     rexAgentLaunchUnavailable = String(localized: "Connect to the Rex server so Heeler can check whether it can start Agents.")
                 }
             }
-            offersDroidChatHook = rexChatPrograms?.contains(.droid) == true && coreKernel != HerdrCoreLocator.windowsKernel
+            self.usesSSH = usesSSH
+            offersDroidChatHook = sshChatPrograms?.contains(.droid) == true && coreKernel != HerdrCoreLocator.windowsKernel
             return
         }
         guard serverKind != .tmux else {
@@ -396,7 +404,7 @@ extension HostCapabilities {
 }
 
 extension Host {
-    package var capabilities: HostCapabilities { HostCapabilities(serverKind: serverKind) }
+    package var capabilities: HostCapabilities { HostCapabilities(serverKind: serverKind, usesSSH: usesSSH) }
 
     /// For a directory the Host reported, which says its own platform: a core
     /// or Rex Host's is a Windows path only on native Windows.
