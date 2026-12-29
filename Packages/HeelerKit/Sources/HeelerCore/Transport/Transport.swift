@@ -1374,6 +1374,12 @@ package indirect enum TransportError: Error, Sendable, Equatable {
     /// SSH refused the socket, and the Host could not say whether a server
     /// listens there, which leaves both causes open.
     case rexSocketUnreachable(socketPath: String)
+    /// A Rex Host's WSS endpoint could not be reached: DNS, no route, refused,
+    /// or timed out. Often the tailnet is down on this device.
+    case rexWSSUnreachable(detail: String)
+    /// The TLS handshake with a Rex Host's WSS endpoint failed, which retrying
+    /// does not fix: the certificate or the name needs the user's attention.
+    case rexWSSTLSFailed(detail: String)
     /// Rex refused this SSH account, or the account may not use the socket
     /// found, named when it is a socket's permissions that refuse it.
     case rexAccountRefused(socketPath: String?)
@@ -1435,7 +1441,7 @@ package indirect enum TransportError: Error, Sendable, Equatable {
         // and most of them describe a target that moved, not a broken setup.
         case .sshUnreachable, .timedOut, .cancelled, .channelFailed,
             .attachExited, .apiRejected, .herdrCoreNotRunning, .herdrCoreInventoryStale,
-            .tmuxServerNotRunning, .rexServerNotRunning, .rexSocketUnreachable, .rexRejected:
+            .tmuxServerNotRunning, .rexServerNotRunning, .rexSocketUnreachable, .rexRejected, .rexWSSUnreachable:
             true
         case .authenticationFailed, .secondFactorFailed, .secondFactorCancelled, .secondFactorTimedOut, .tcpForwardingUnavailable,
             .deviceKeyCorrupt, .deviceCertificateExpired, .deviceCertificateNotYetValid, .deviceCertificateMissing, .deviceCertificateCorrupt,
@@ -1450,7 +1456,7 @@ package indirect enum TransportError: Error, Sendable, Equatable {
             .herdrCoreForwardingRefused, .herdrCoreTerminalGone,
             .tmuxNotInstalled, .tmuxUpdateRequired, .tmuxPaneGone, .tmuxServerGone, .tmuxStartOnMac,
             .rexTerminalOutputUnavailable, .rexTerminalHistoryTooLong, .rexServerGone, .rexNotInstalled,
-            .rexLookupFailed, .rexForwardingRefused,
+            .rexLookupFailed, .rexForwardingRefused, .rexWSSTLSFailed,
             .rexAccountRefused, .rexUnsupportedRevision, .homeDirectoryUnresolvable, .invalidDirectoryPath,
             .eventsChannelAlreadyOpen,
             .terminalChannelAlreadyOpen, .malformedResponse, .rexAnswerUnreadable, .rexScreenUnreadable:
@@ -1566,6 +1572,8 @@ extension TransportError {
             self = .deviceCertificateMissing(profileName: profileName)
         case HostCredentialsError.deviceCertificateCorrupt(_, let profileName):
             self = .deviceCertificateCorrupt(profileName: profileName)
+        case HostCredentialsError.notAnSSHHost:
+            self = .hostFeatureUnavailable(feature: String(localized: "SSH on a Rex Host reached over WSS"))
         default:
             return nil
         }

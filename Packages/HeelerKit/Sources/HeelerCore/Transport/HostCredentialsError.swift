@@ -12,4 +12,6 @@ package enum HostCredentialsError: Error, Equatable {
     case deviceCertificateMissing(profileID: String, profileName: String? = nil)
     /// The stored certificate for the assigned Certificate Profile is corrupt or does not match the current Device Key.
     case deviceCertificateCorrupt(profileID: String, profileName: String? = nil)
+    /// The Host is reached over WSS, so no SSH credential applies to it.
+    case notAnSSHHost
 }

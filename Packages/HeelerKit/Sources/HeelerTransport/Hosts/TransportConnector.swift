@@ -23,6 +23,12 @@ package protocol TransportConnector: Sendable {
         settings: SSHTransportSettings, resuming previous: RexControlLink?
     ) async throws -> any RexTransport
 
+    /// Dials a Rex Host over its WSS endpoint: no SSH, no credentials, no
+    /// lookup; the tailnet is the identity.
+    func connectRexWSS(
+        endpoint: RexWSSEndpoint, resuming previous: RexControlLink?
+    ) async throws -> any RexTransport
+
     /// Dials an unconfirmed Host for the one exec that detects its Server Kind.
     /// It reaches SSH and nothing past it, so no server starts (ADR 0031).
     func connectForDetection(
@@ -73,6 +79,12 @@ extension TransportConnector {
         settings: SSHTransportSettings, resuming _: RexControlLink?
     ) async throws -> any RexTransport {
         throw TransportError.hostFeatureUnavailable(feature: String(localized: "Rex Hosts"))
+    }
+
+    package func connectRexWSS(
+        endpoint: RexWSSEndpoint, resuming _: RexControlLink?
+    ) async throws -> any RexTransport {
+        throw TransportError.hostFeatureUnavailable(feature: String(localized: "Rex over WSS"))
     }
 
     /// Dials a Rex Host as a new client.
@@ -132,6 +144,13 @@ package struct SSHTransportConnector: TransportConnector {
             over: try await HeelerSSHTransport.connect(settings: settings), socket: settings.rexSocket,
             resuming: previous)
     }
+
+    package func connectRexWSS(
+        endpoint: RexWSSEndpoint, resuming previous: RexControlLink?
+    ) async throws -> any RexTransport {
+        try await RexWSSTransport.connect(to: endpoint, resuming: previous)
+    }
+
     package init() {}
 }
 

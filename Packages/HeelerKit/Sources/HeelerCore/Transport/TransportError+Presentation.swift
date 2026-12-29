@@ -329,6 +329,18 @@ package extension TransportError {
                 summary: String(localized: "Heeler could not look for Rex on this Host"),
                 detail: Self.droppingTrailingPeriods(reason),
                 recoverySuggestion: nil)
+        case .rexWSSUnreachable(let detail):
+            TransportErrorPresentation(
+                summary: String(localized: "Rex is not reachable"),
+                detail: detail,
+                recoverySuggestion:
+                    String(localized: "Check that Tailscale is on for this device and the Host is online, then verify the address."))
+        case .rexWSSTLSFailed(let detail):
+            TransportErrorPresentation(
+                summary: String(localized: "The secure connection to Rex failed"),
+                detail: detail,
+                recoverySuggestion:
+                    String(localized: "Use the Host's Tailscale HTTPS name as the address, and check that Tailscale HTTPS is enabled for it."))
         case .rexServerNotRunning(let socketPath):
             TransportErrorPresentation(
                 summary: String(localized: "Rex is not running"),

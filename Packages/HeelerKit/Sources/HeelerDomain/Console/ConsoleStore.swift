@@ -8124,6 +8124,9 @@ extension ConsoleStore {
     ) -> @Sendable (Host) -> RexHostSession {
         { host in
             RexHostSession(storedSocket: host.rexSocket) { socket, previous in
+                if let endpoint = host.rexWSS {
+                    return try await connector.connectRexWSS(endpoint: endpoint, resuming: previous)
+                }
                 var settings = try consoleSettings(
                     for: host, knownHosts: knownHosts, credentials: credentials, overlays: overlays)
                 settings.rexSocket = socket

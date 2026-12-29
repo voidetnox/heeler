@@ -38,6 +38,7 @@ package struct HostCredentialsProvider: Sendable {
     }
 
     package func credentials(for host: Host) throws -> SSHCredentials {
+        guard host.usesSSH else { throw HostCredentialsError.notAnSSHHost }
         switch host.authMethod {
         case .deviceKey:
             let key = try deviceKeys.loadOrCreate()

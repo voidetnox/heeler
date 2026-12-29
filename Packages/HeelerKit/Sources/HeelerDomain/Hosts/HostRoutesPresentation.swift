@@ -27,7 +27,7 @@ extension TransportError {
             .deviceKeyCorrupt,
             .deviceCertificateExpired, .deviceCertificateNotYetValid, .deviceCertificateMissing, .deviceCertificateCorrupt, .rsaKeyCorrupt,
             .rsaSignatureUnsupported, .hostKeyRejected, .hostKeyMismatch, .timedOut, .cancelled,
-            .channelFailed:
+            .channelFailed, .rexWSSUnreachable, .rexWSSTLSFailed:
             false
         }
     }

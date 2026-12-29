@@ -18356,6 +18356,16 @@
         }
       }
     },
+    "Check that Tailscale is on for this device and the Host is online, then verify the address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请确认此设备已开启 Tailscale 且主机在线，然后检查地址。"
+          }
+        }
+      }
+    },
     "Check that the Host is awake and reachable, then verify its address and port." : {
       "localizations" : {
         "ja" : {
@@ -66343,6 +66353,16 @@
         }
       }
     },
+    "Reading this Host over SSH" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 SSH 读取此主机"
+          }
+        }
+      }
+    },
     "Reading…" : {
       "localizations" : {
         "ja" : {
@@ -70202,6 +70222,16 @@
         }
       }
     },
+    "Rex is not reachable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 Rex"
+          }
+        }
+      }
+    },
     "Rex is not running" : {
       "localizations" : {
         "zh-Hans" : {
@@ -70270,6 +70300,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rex 提供 API 修订版 %1$lld，而此版本 Heeler 支持修订版 %2$lld 至 %3$lld"
+          }
+        }
+      }
+    },
+    "Rex over WSS" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 WSS 的 Rex"
           }
         }
       }
@@ -71786,6 +71826,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 上的 SSH 为此机器配置了自定义 ProxyCommand，Heeler 无法通过跳板机转发。"
+          }
+        }
+      }
+    },
+    "SSH on a Rex Host reached over WSS" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 WSS 连接的 Rex 主机上的 SSH"
           }
         }
       }
@@ -85771,6 +85821,16 @@
         }
       }
     },
+    "The Host refused the connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机拒绝了连接。"
+          }
+        }
+      }
+    },
     "The Host refused the file: %@" : {
       "localizations" : {
         "ja" : {
@@ -87302,6 +87362,16 @@
         }
       }
     },
+    "The address %@ did not resolve." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址 %@ 无法解析。"
+          }
+        }
+      }
+    },
     "The address changes every time tailcat serve starts, unless the machine has a saved key: %@." : {
       "localizations" : {
         "ja" : {
@@ -88011,6 +88081,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "訊息送出前連線已變更，因此沒有送出任何內容。文字可能仍在 Agent 的輸入框中。"
+          }
+        }
+      }
+    },
+    "The connection closed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接已关闭。"
           }
         }
       }
@@ -91132,6 +91212,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第二步驗證已取消。準備好登入後再試一次。"
+          }
+        }
+      }
+    },
+    "The secure connection to Rex failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 Rex 的安全连接失败"
           }
         }
       }
@@ -101159,6 +101249,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改用來自 step-ca 伺服器或外部 CA 的短期有效 OpenSSH 使用者憑證，取代 authorized_keys。"
+          }
+        }
+      }
+    },
+    "Use the Host's Tailscale HTTPS name as the address, and check that Tailscale HTTPS is enabled for it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请将主机的 Tailscale HTTPS 名称用作地址，并确认已为其启用 Tailscale HTTPS。"
           }
         }
       }

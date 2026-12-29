@@ -238,7 +238,7 @@ package final class HostOnboardingStore {
         notRunningTmux = nil
         tmuxStartConfirmation = nil
         tmuxStart = .idle
-        if host.serverKind.usesHostHelper {
+        if host.serverKind.usesHostHelper, host.usesSSH {
             let hostHelper = hostHelper ?? makeHostHelper()
             hostHelper.checkStarted()
             self.hostHelper = hostHelper
@@ -299,6 +299,10 @@ package final class HostOnboardingStore {
     /// The checks themselves. Every write after an await first checks for
     /// cancellation: a cancelled run may still finish in the background.
     private func performChecks(run: UUID, coreReportedRunning: Bool) async {
+        if let endpoint = host.rexWSS {
+            await performRexWSSChecks(endpoint: endpoint)
+            return
+        }
         let resolved: SSHCredentials
         do {
             resolved = try credentials.credentials(for: host)
@@ -502,6 +506,20 @@ package final class HostOnboardingStore {
         } catch {
             guard !Task.isCancelled else { return }
             captureHostKeyReplacement(error)
+            report = failureReport(error)
+        }
+    }
+
+    /// A WSS Host has no credentials, key, socket or Host Helper to check:
+    /// connecting and saying hello is the whole preflight.
+    private func performRexWSSChecks(endpoint: RexWSSEndpoint) async {
+        pluginStatus = .unsupportedServerKind
+        do {
+            let transport = try await connector.connectRexWSS(endpoint: endpoint, resuming: nil)
+            await transport.close()
+            if !Task.isCancelled { report = .allPassed }
+        } catch {
+            guard !Task.isCancelled else { return }
             report = failureReport(error)
         }
     }

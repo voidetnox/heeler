@@ -177,7 +177,10 @@ package final actor FakeTransportConnector: TransportConnector {
     private let core: ScriptedCoreHost?
     private let tmux: ScriptedTmuxHost?
     private let rex: ScriptedRexHost?
+    private let rexWSSOpenChannel: RexWSSTransport.OpenChannel?
     package private(set) var capturedSettings: [SSHTransportSettings] = []
+    /// What `connectRexWSS` was asked for; it never records into `capturedSettings`.
+    package private(set) var rexWSSEndpoints: [RexWSSEndpoint] = []
     package private(set) var transports: [FakeTransport] = []
 
     package init(
@@ -187,8 +190,10 @@ package final actor FakeTransportConnector: TransportConnector {
         pluginSteps: FakePluginSteps = FakePluginSteps(),
         core: ScriptedCoreHost? = nil,
         tmux: ScriptedTmuxHost? = nil,
-        rex: ScriptedRexHost? = nil
+        rex: ScriptedRexHost? = nil,
+        rexWSSOpenChannel: RexWSSTransport.OpenChannel? = nil
     ) {
+        self.rexWSSOpenChannel = rexWSSOpenChannel
         self.core = core
         self.tmux = tmux
         self.rex = rex
@@ -285,6 +290,18 @@ package final actor FakeTransportConnector: TransportConnector {
         }
         return try await RexSSHTransport.connect(
             over: rex, socket: settings.rexSocket, resuming: previous, options: .testing)
+    }
+
+    package func connectRexWSS(
+        endpoint: RexWSSEndpoint, resuming previous: RexControlLink?
+    ) async throws -> any RexTransport {
+        rexWSSEndpoints.append(endpoint)
+        guard let rexWSSOpenChannel else {
+            throw TransportError.hostFeatureUnavailable(feature: "Rex over WSS")
+        }
+        return try await RexWSSTransport.connect(
+            target: RexWSSTransport.target(for: endpoint), openChannel: rexWSSOpenChannel,
+            resuming: previous, options: .testing)
     }
 
     package func connect(settings: SSHTransportSettings) async throws -> any Transport {

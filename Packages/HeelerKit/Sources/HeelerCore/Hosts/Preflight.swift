@@ -92,6 +92,9 @@ package struct PreflightReport: Equatable, Sendable {
         case .sshUnreachable(let detail):
             check = .connection
             hint = String(localized: "Could not reach the Host over SSH. Check the address and port. (\(detail))")
+        case .rexWSSUnreachable, .rexWSSTLSFailed:
+            check = .connection
+            hint = error.presentation.message
         case .authenticationFailed:
             check = .connection
             switch authMethod {
