@@ -1,6 +1,5 @@
 import Foundation
 import Synchronization
-import HeelerSSH
 import HeelerCore
 
 /// How a control link ended. A new link always needs a fresh inventory:
@@ -233,7 +232,7 @@ package actor RexControlLink {
     /// open, since a client sending a close frame is forgotten. Throws
     /// `RexControlError` or `CancellationError`.
     package static func open(
-        over channel: any HeelerSSHAPIChannel,
+        over channel: any ByteChannel,
         resuming previous: RexControlLink? = nil,
         options: Options = Options(),
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) }

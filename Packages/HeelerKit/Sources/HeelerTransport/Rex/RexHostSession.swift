@@ -1,5 +1,4 @@
 import Foundation
-import HeelerSSH
 import Synchronization
 import HeelerExtensionCore
 import HeelerCore
@@ -1422,7 +1421,7 @@ package actor RexHostSession {
         return await ready.control.deliver(method, payload: payload, deadline: deadline)
     }
 
-    private func terminalDataChannel(generation: UInt64) async throws -> any HeelerSSHAPIChannel {
+    private func terminalDataChannel(generation: UInt64) async throws -> any ByteChannel {
         guard stateMachine.canUseTransport, let transport, currentConnectionGeneration == generation else {
             throw TransportError.sshUnreachable(detail: String(localized: "The Host is not connected."))
         }

@@ -1,5 +1,4 @@
 import Foundation
-import HeelerSSH
 import HeelerCore
 
 /// How a data link ended, and what may follow it.
@@ -112,11 +111,11 @@ package enum RexDataLinkError: Error, Sendable {
 /// caller makes sure of.
 package struct RexDataRoute: Sendable {
     package let control: @Sendable () async throws -> RexControlLink
-    package let openChannel: @Sendable () async throws -> any HeelerSSHAPIChannel
+    package let openChannel: @Sendable () async throws -> any ByteChannel
 
     package init(
         control: @escaping @Sendable () async throws -> RexControlLink,
-        openChannel: @escaping @Sendable () async throws -> any HeelerSSHAPIChannel
+        openChannel: @escaping @Sendable () async throws -> any ByteChannel
     ) {
         self.control = control
         self.openChannel = openChannel
@@ -389,7 +388,7 @@ package actor RexDataLink {
 
     /// Upgrades `channel` for the terminal subprotocol. The WebSocket owns
     /// the channel from here, and closes it when the upgrade fails.
-    private static func upgrade(_ channel: any HeelerSSHAPIChannel, options: Options, sleep: @escaping Sleep)
+    private static func upgrade(_ channel: any ByteChannel, options: Options, sleep: @escaping Sleep)
         async throws -> WebSocketLink
     {
         do {

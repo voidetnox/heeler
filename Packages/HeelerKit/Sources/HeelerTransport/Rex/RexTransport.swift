@@ -1,5 +1,4 @@
 import Foundation
-import HeelerSSH
 import HeelerCore
 import HeelerChatCore
 
@@ -40,7 +39,7 @@ package protocol RexTransport: Sendable {
 
     /// Opens one more channel to the same socket, for a data link, under one
     /// of the connection's attach slots until it closes. Throws `TransportError`.
-    func openDataChannel() async throws -> any HeelerSSHAPIChannel
+    func openDataChannel() async throws -> any ByteChannel
 
     /// What Chat reads of the Host on this same SSH connection, and nothing
     /// else of it.
@@ -375,7 +374,7 @@ package actor RexSSHTransport: RexTransport {
         }
     }
 
-    package func openDataChannel() async throws -> any HeelerSSHAPIChannel {
+    package func openDataChannel() async throws -> any ByteChannel {
         if let command = RexWindowsDial.command(for: socket) {
             return try await connection.openRexDataExec(command: command)
         }

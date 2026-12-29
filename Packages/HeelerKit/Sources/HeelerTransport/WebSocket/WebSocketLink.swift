@@ -182,7 +182,7 @@ package actor WebSocketLink {
     private static let slowestWriteBytesPerSecond = 64 * 1024
     private static let channelCloseTimeout: Duration = .seconds(2)
 
-    private let channel: any HeelerSSHAPIChannel
+    private let channel: any ByteChannel
     private let options: Options
     private let sleep: Sleep
     private let handshake: WebSocketHandshake
@@ -227,7 +227,7 @@ package actor WebSocketLink {
     private var closeTask: Task<Void, Never>?
     private var finishWaiters: [CheckedContinuation<Void, Never>] = []
 
-    private init(channel: any HeelerSSHAPIChannel, options: Options, sleep: @escaping Sleep, handshake: WebSocketHandshake) {
+    private init(channel: any ByteChannel, options: Options, sleep: @escaping Sleep, handshake: WebSocketHandshake) {
         self.channel = channel
         self.options = options
         self.sleep = sleep
@@ -239,7 +239,7 @@ package actor WebSocketLink {
     /// The link owns the channel from here: a failed or cancelled upgrade
     /// closes it and throws.
     package static func connect(
-        over channel: any HeelerSSHAPIChannel,
+        over channel: any ByteChannel,
         path: String,
         subprotocol: String?,
         options: Options = Options(),
@@ -449,6 +449,8 @@ package actor WebSocketLink {
             do {
                 chunk = try await channel.read(maximumBytes: Self.readChunkBytes, timeout: Self.readPoll)
             } catch SSHError.timedOut {
+                continue
+            } catch ByteChannelError.timedOut {
                 continue
             } catch {
                 lost(error)
